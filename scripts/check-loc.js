@@ -10,7 +10,7 @@ const start = bundle.indexOf('/* LOC_BEGIN */');
 const end = bundle.indexOf('/* LOC_END */');
 assert.ok(start >= 0 && end > start, 'location policy missing from the snapshot bundle');
 const api = new Function(`${bundle.slice(start, end)}
-  return { locPlan, locApply, LOC_INTERVAL_MS, LOC_AWAY_MS, LOC_CACHE_MS };
+  return { locPlan, locApply, locWait, LOC_INTERVAL_MS, LOC_AWAY_MS, LOC_CACHE_MS };
 `)();
 
 const FIVE = 5 * 60 * 1000;
@@ -116,6 +116,57 @@ plan = api.locPlan(locState({
   freshBusy: true
 }), now, 'retry');
 assert.deepStrictEqual(plan, { ask: true, fresh: true, blank: true });
+
+plan = api.locPlan(locState({ phase: 'ok', fixAt: now - 60 * 1000 }), now, 'refetch');
+assert.deepStrictEqual(plan, { ask: true, fresh: true, blank: false });
+
+plan = api.locPlan(locState({ phase: 'idle', fixAt: 0 }), now, 'refetch');
+assert.deepStrictEqual(plan, { ask: true, fresh: true, blank: true });
+
+plan = api.locPlan(locState({
+  phase: 'ok',
+  fixAt: now - 60 * 1000,
+  busy: true,
+  freshBusy: true
+}), now, 'refetch');
+assert.deepStrictEqual(plan, { ask: true, fresh: true, blank: false });
+
+assert.strictEqual(api.locWait(now - 4 * 60 * 1000, now), 60 * 1000);
+assert.strictEqual(api.locWait(now - FIVE, now), 0);
+assert.strictEqual(api.locWait(0, now), 0);
+
+const arm = bundle.slice(bundle.indexOf('function locArm()'), bundle.indexOf('function Fe('));
+assert.ok(arm.includes('locWait(locFixAt,Date.now())'), arm);
+assert.ok(arm.includes('setTimeout'), arm);
+assert.ok(!arm.includes('setInterval'), arm);
+assert.ok(api.locWait(now - FIVE, now) < FIVE);
+
+assert.ok(bundle.includes('data-action="refetch-geo"'));
+assert.ok(bundle.includes('更新位置'));
+const nearby = bundle.slice(bundle.indexOf('function Ot()'), bundle.indexOf('function q()'));
+const denied = nearby.slice(
+  nearby.indexOf('St===`denied`||St===`unavailable`'),
+  nearby.indexOf('St===`ok`&&!re().kmbReady')
+);
+assert.ok(denied.includes('data-action="retry-geo"'));
+assert.ok(!denied.includes('refetch-geo'));
+const listed = nearby.slice(nearby.indexOf('`:B.length?`'));
+assert.strictEqual((listed.match(/data-action="refetch-geo"/g) || []).length, 2);
+
+const refetchAt = bundle.indexOf('closest(`[data-action="refetch-geo"]`)');
+const refetchHandler = bundle.slice(refetchAt, bundle.indexOf('Dt(`refetch`)'));
+assert.ok(refetchHandler.includes('disabled'));
+assert.ok(refetchHandler.includes('aria-busy'));
+assert.ok(refetchHandler.includes('is-loading'));
+assert.ok(refetchHandler.includes('更新中'));
+assert.ok(!refetchHandler.includes('R=null'));
+assert.ok(!refetchHandler.includes('B=[]'));
+assert.ok(!refetchHandler.includes('z=!1'));
+
+const finishAt = bundle.indexOf('let finish=(applied,freshFix)');
+const finish = bundle.slice(finishAt, finishAt + 700);
+assert.ok(finish.includes('if(gen!==$g)return'));
+assert.ok(finish.includes('locArm()}\n    H().name===`home`&&$hp()'));
 
 plan = api.locPlan(locState({ phase: 'ok', fixAt: now - FIVE }), now, 'scroll');
 assert.deepStrictEqual(plan, { ask: false, fresh: false, blank: false });
