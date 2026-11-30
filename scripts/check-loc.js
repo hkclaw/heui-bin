@@ -1,4 +1,3 @@
-/* Locks the nearby-location cadence: five minutes in the foreground, and a fresh fix after a long return. */
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
