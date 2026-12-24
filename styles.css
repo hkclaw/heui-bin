@@ -337,7 +337,8 @@ html.is-offline .topbar{top:var(--offline-h,0px);padding-top:10px}
   font-weight:700;
   letter-spacing:.08em;
 }
-.nearby-block>.section-label{
+.nearby-block>.section-label,
+.nearby-block>.nearby-head>.section-label{
   color:var(--text);
   font-size:1.22rem;
   font-weight:800;
@@ -608,13 +609,21 @@ html.show-install-entry .arrive-install-row{
   padding-right:var(--card-pad-x);
 }
 .nearby-block>.section-label,
+.nearby-block>.nearby-head,
 .search-stops>.section-label,
 .recent-label{
   margin-bottom:var(--space-3);
   padding-left:var(--card-pad-x);
   padding-right:var(--card-pad-x);
 }
-.nearby-block>.section-label{
+.nearby-block>.nearby-head>.section-label{
+  margin:0;
+  padding:0;
+}
+.nearby-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nearby-head .nearby-refresh{flex:none;min-height:44px;padding:0 12px}
+.nearby-block>.section-label,
+.nearby-block>.nearby-head>.section-label{
   font-size:1.16rem;
   font-weight:800;
   letter-spacing:-.02em;
@@ -1060,6 +1069,7 @@ button,input{font-family:inherit}
   font-weight:600;
 }
 .nearby-block>.section-label,
+.nearby-block>.nearby-head>.section-label,
 .search-stops>.section-label{
   color:var(--ink-primary);
   font-weight:800;
